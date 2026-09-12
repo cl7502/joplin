@@ -806,6 +806,9 @@
 	"Code": [
 		"代码"
 	],
+	"Color": [
+		"颜色"
+	],
 	"Code Block": [
 		"代码块"
 	],
@@ -2696,6 +2699,9 @@
 	"No": [
 		"否"
 	],
+	"No color": [
+		"无颜色"
+	],
 	"No active notebook.": [
 		"无活动的笔记本。"
 	],
@@ -3059,8 +3065,14 @@
 	"Paste": [
 		"粘贴"
 	],
+	"Paste as Markdown": [
+		"以 Markdown 粘贴"
+	],
 	"Paste as text": [
 		"粘贴为文本"
+	],
+	"Paste table with formatting": [
+		"带格式粘贴表格"
 	],
 	"Path:": [
 		"路径："
@@ -3088,6 +3100,9 @@
 	],
 	"Photo %d": [
 		"照片 %d"
+	],
+	"Pin to top": [
+		"置顶"
 	],
 	"Please click on \"%s\" to proceed, or set the passwords in the \"%s\" list below.": [
 		"请单击 “%s” 继续，或在下面的 “%s” 列表中设置密码。"
@@ -4654,6 +4669,9 @@
 	],
 	"Unordered list": [
 		"无序列表"
+	],
+	"Unpin": [
+		"取消置顶"
 	],
 	"Unpublish": [
 		"取消发布笔记"

@@ -10,7 +10,7 @@ import bridge from '../../services/bridge';
 import BaseModel from '@joplin/lib/BaseModel';
 import Note from '@joplin/lib/models/Note';
 import Setting from '@joplin/lib/models/Setting';
-import { clipboard } from 'electron';
+import { clipboard, nativeImage } from 'electron';
 import { Dispatch } from 'redux';
 import { NoteEntity } from '@joplin/lib/services/database/types';
 import { MarkupLanguage } from '@joplin/renderer';
@@ -19,6 +19,25 @@ import { PRESET_COLORS, setNoteColor, setNotePinned, notePinColorFromUserDataStr
 
 const Menu = bridge().Menu;
 const MenuItem = bridge().MenuItem;
+
+function solidColorCss(colorCss: string): string {
+	const match = colorCss.match(/rgba?\(([^)]+)\)/);
+	if (!match) return colorCss;
+	const [r, g, b] = match[1].split(',').map(v => v.trim());
+	return `rgb(${r}, ${g}, ${b})`;
+}
+
+function createColorIconDataUrl(colorCss: string): string {
+	const canvas = document.createElement('canvas');
+	canvas.width = 16;
+	canvas.height = 16;
+	const ctx = canvas.getContext('2d');
+	if (ctx) {
+		ctx.fillStyle = solidColorCss(colorCss);
+		ctx.fillRect(0, 0, 16, 16);
+	}
+	return canvas.toDataURL('image/png');
+}
 
 interface ContextMenuProps {
 	notes: NoteEntity[];
@@ -101,7 +120,8 @@ export default class NoteListUtils {
 				for (const presetColor of PRESET_COLORS) {
 					colorMenu.append(
 						new MenuItem({
-							label: presetColor.label(),
+							label: '',
+							icon: nativeImage.createFromDataURL(createColorIconDataUrl(presetColor.css)),
 							click: async () => {
 								try {
 									await setNoteColor(noteIds[0], presetColor.key);

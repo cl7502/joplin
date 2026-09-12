@@ -5573,14 +5573,33 @@ msgstr "粘贴"
 
 #: packages/app-desktop/gui/NoteEditor/commands/pasteAsMarkdown.ts:11
 #: packages/app-desktop/gui/NoteEditor/NoteBody/CodeMirror/utils/useContextMenu.ts:178
-#, fuzzy
 msgid "Paste as Markdown"
-msgstr "以 Markdown 形式编辑"
+msgstr "以 Markdown 粘贴"
 
 #: packages/app-desktop/gui/NoteEditor/commands/pasteAsText.ts:7
 #: packages/app-desktop/gui/NoteEditor/utils/contextMenu.ts:280
 msgid "Paste as text"
 msgstr "粘贴为文本"
+
+#: packages/app-desktop/gui/utils/NoteListUtils.ts:77
+msgid "Pin to top"
+msgstr "置顶"
+
+#: packages/app-desktop/gui/utils/NoteListUtils.ts:77
+msgid "Unpin"
+msgstr "取消置顶"
+
+#: packages/app-desktop/gui/utils/NoteListUtils.ts:115
+msgid "Color"
+msgstr "颜色"
+
+#: packages/app-desktop/gui/utils/NoteListUtils.ts:91
+msgid "No color"
+msgstr "无颜色"
+
+#: packages/app-desktop/gui/NoteEditor/utils/contextMenu.ts:288
+msgid "Paste table with formatting"
+msgstr "带格式粘贴表格"
 
 #: packages/app-desktop/gui/ConfigScreen/controls/SettingComponent.tsx:268
 #: packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ExportProfileButton.tsx:54
