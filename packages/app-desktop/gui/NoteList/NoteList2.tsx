@@ -5,7 +5,7 @@ import BaseModel, { ModelType } from '@joplin/lib/BaseModel';
 import { Props } from './utils/types';
 import { ItemFlow } from '@joplin/lib/services/plugins/api/noteListType';
 import { itemIsReadOnlySync, ItemSlice } from '@joplin/lib/models/utils/readOnly';
-import { FolderEntity } from '@joplin/lib/services/database/types';
+import { FolderEntity, NoteEntity } from '@joplin/lib/services/database/types';
 import ItemChange from '@joplin/lib/models/ItemChange';
 import { Size } from '@joplin/utils/types';
 import NoteListItem from '../NoteListItem/NoteListItem';
@@ -27,6 +27,7 @@ import { _ } from '@joplin/lib/locale';
 import useActiveDescendantId from './utils/useActiveDescendantId';
 import getNoteElementIdFromJoplinId from '../NoteListItem/utils/getNoteElementIdFromJoplinId';
 import useFocusVisible from './utils/useFocusVisible';
+import { notePinColorFromUserDataString } from '@joplin/lib/models/utils/notePinColor';
 import { stateUtils } from '@joplin/lib/reducer';
 import { connect } from 'react-redux';
 import useOnNoteDoubleClick from './utils/useOnNoteDoubleClick';
@@ -37,6 +38,27 @@ import useAutoScroll from './utils/useAutoScroll';
 const selectPublishedNoteIds = createSelector(
 	(state: AppState) => state.shareService.shares,
 	shares => shares.filter(s => s.type === ShareType.Note && !!s.note_id).map(s => s.note_id),
+);
+
+const selectNotesWithPinnedFirst = createSelector(
+	(state: AppState, ownProps: ConnectProps) => stateUtils.windowStateById(state, ownProps.windowId).notes,
+	(notes: NoteEntity[]) => {
+		const pinned: { pinTime: number; note: NoteEntity }[] = [];
+		const unpinned: NoteEntity[] = [];
+
+		for (const note of notes) {
+			const info = notePinColorFromUserDataString(note.user_data ?? '');
+			if (info.pinned) {
+				pinned.push({ pinTime: info.pinTime, note });
+			} else {
+				unpinned.push(note);
+			}
+		}
+
+		pinned.sort((a, b) => b.pinTime - a.pinTime);
+
+		return [...pinned.map(i => i.note), ...unpinned];
+	},
 );
 
 const commands = {
@@ -345,7 +367,7 @@ const mapStateToProps = (state: AppState, ownProps: ConnectProps) => {
 	const windowState = stateUtils.windowStateById(state, ownProps.windowId);
 
 	return {
-		notes: windowState.notes,
+		notes: selectNotesWithPinnedFirst(state, ownProps),
 		folders: state.folders,
 		selectedNoteIds: windowState.selectedNoteIds,
 		selectedFolderId: windowState.selectedFolderId,

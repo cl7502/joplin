@@ -15,6 +15,7 @@ import { Dispatch } from 'redux';
 import { NoteEntity } from '@joplin/lib/services/database/types';
 import { MarkupLanguage } from '@joplin/renderer';
 import hasLockedNoteWhileSessionLocked from '@joplin/lib/services/noteLock/hasLockedNoteWhileSessionLocked';
+import { PRESET_COLORS, setNoteColor, setNotePinned, notePinColorFromUserDataString } from '@joplin/lib/models/utils/notePinColor';
 
 const Menu = bridge().Menu;
 const MenuItem = bridge().MenuItem;
@@ -63,12 +64,62 @@ export default class NoteListUtils {
 
 			menu.append(new MenuItem({ type: 'separator' }));
 
+			if (noteIds.length === 1) {
+				const note = notes[0];
+				const isPinned = notePinColorFromUserDataString(note.user_data ?? '').pinned;
+
+				const showError = (error: unknown) => {
+					bridge().showErrorMessageBox(error instanceof Error ? error.message : String(error));
+				};
+
+				menu.append(
+					new MenuItem({
+						label: isPinned ? _('Unpin') : _('Pin to top'),
+						click: async () => {
+							try {
+								await setNotePinned(noteIds[0], !isPinned);
+							} catch (error) {
+								showError(error);
+							}
+						},
+					}),
+				);
+
+				const colorMenu = new Menu();
+				colorMenu.append(
+					new MenuItem({
+						label: _('No color'),
+						click: async () => {
+							try {
+								await setNoteColor(noteIds[0], null);
+							} catch (error) {
+								showError(error);
+							}
+						},
+					}),
+				);
+				for (const presetColor of PRESET_COLORS) {
+					colorMenu.append(
+						new MenuItem({
+							label: presetColor.label(),
+							click: async () => {
+								try {
+									await setNoteColor(noteIds[0], presetColor.key);
+								} catch (error) {
+									showError(error);
+								}
+							},
+						}),
+					);
+				}
+				menu.append(new MenuItem({ label: _('Color'), submenu: colorMenu }));
+				menu.append(new MenuItem({ type: 'separator' }));
+			}
+
 			if (noteIds.length <= 1) {
 				menu.append(
-					new MenuItem(
-						// eslint-disable-next-line @typescript-eslint/no-explicit-any -- commandToStatefulMenuItem returns lib's MenuItem shape which doesn't structurally match Electron's MenuItemConstructorOptions
-						menuUtils.commandToStatefulMenuItem('toggleNoteType', noteIds) as any,
-					),
+					// eslint-disable-next-line @typescript-eslint/no-explicit-any -- commandToStatefulMenuItem returns lib's MenuItem shape which doesn't structurally match Electron's MenuItemConstructorOptions
+					new MenuItem(menuUtils.commandToStatefulMenuItem('toggleNoteType', noteIds) as any),
 				);
 			} else {
 				const switchNoteType = async (noteIds: string[], type: string) => {

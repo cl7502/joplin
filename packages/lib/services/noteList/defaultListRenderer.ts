@@ -3,6 +3,8 @@ import CommandService from '../CommandService';
 import { ItemFlow, ListRenderer, OnClickEvent } from '../plugins/api/noteListType';
 import checkboxPieCss from './checkboxPieCss';
 import isNoteLockEnabled from '../noteLock/isNoteLockEnabled';
+import isSyncDisabledConflict from './isSyncDisabledConflict';
+import { notePinColorFromUserDataString, PRESET_COLORS } from '../../models/utils/notePinColor';
 
 interface CheckboxStats {
 	total: number;
@@ -18,6 +20,10 @@ interface Props {
 		is_todo: number;
 		todo_completed: number;
 		is_locked: number;
+		is_conflict: number;
+		conflict_original_id: string;
+		share_id: string;
+		user_data: string;
 		checkboxes: CheckboxStats | null;
 	};
 	item: {
@@ -28,6 +34,8 @@ interface Props {
 		selected: boolean;
 	};
 }
+
+const colorCss = PRESET_COLORS.map(c => `> .content.-color-${c.key} { --note-bg-color: ${c.css}; }`).join('\n');
 
 const renderer: ListRenderer = {
 	id: 'compact',
@@ -55,6 +63,7 @@ const renderer: ListRenderer = {
 		'note.title',
 		'note.todo_completed',
 		'note.todoStatusText',
+		'note.user_data',
 	],
 
 	itemCss: // css
@@ -125,6 +134,17 @@ const renderer: ListRenderer = {
 			}
 		}
 
+		${colorCss}
+
+		> .content:not(.-selected):not(:hover) {
+			background-color: var(--note-bg-color, transparent);
+		}
+
+		> .content > .title > .pinnedicon {
+			padding-right: 4px;
+			color: var(--joplin-color-accent);
+		}
+
 		${checkboxPieCss}
 
 		> .content.-shared {
@@ -172,7 +192,7 @@ const renderer: ListRenderer = {
 
 	itemTemplate: // html
 		`
-		<div class="content {{#item.selected}}-selected{{/item.selected}} {{#note.is_shared}}-shared{{/note.is_shared}} {{#note.is_published}}-published{{/note.is_published}} {{#note.todo_completed}}-completed{{/note.todo_completed}} {{#note.isWatched}}-watched{{/note.isWatched}}">
+		<div class="content {{#item.selected}}-selected{{/item.selected}} {{#note.is_shared}}-shared{{/note.is_shared}} {{#note.is_published}}-published{{/note.is_published}} {{#note.todo_completed}}-completed{{/note.todo_completed}} {{#note.isWatched}}-watched{{/note.isWatched}} {{#note.is_pinned}}-pinned{{/note.is_pinned}} {{#note.colorClass}}-color-{{note.colorClass}}{{/note.colorClass}}">
 			{{#note.is_todo}}
 				<div class="checkbox">
 					<input
@@ -187,6 +207,7 @@ const renderer: ListRenderer = {
 			<div class="title" data-id="{{note.id}}">
 				<i class="watchedicon fa fa-share-square"></i>
 				{{#note.is_locked}}<i class="lockedicon fa fa-lock"></i>{{/note.is_locked}}
+				{{#note.is_pinned}}<i class="pinnedicon fa fa-thumb-tack"></i>{{/note.is_pinned}}
 				<span>{{note.title}}</span>
 			</div>
 			{{#checkboxStats}}
@@ -203,9 +224,18 @@ const renderer: ListRenderer = {
 	`,
 
 	onRenderNote: async (props: Props) => {
+		const pinInfo = notePinColorFromUserDataString(props.note.user_data);
+
 		return {
 			...props,
-			note: { ...props.note, is_locked: isNoteLockEnabled() ? props.note.is_locked : 0 },
+			note: {
+				...props.note,
+				is_locked: isNoteLockEnabled() ? props.note.is_locked : 0,
+				syncDisabled: isSyncDisabledConflict(props.note),
+				syncDisabledLabel: _('Local only'),
+				is_pinned: pinInfo.pinned,
+				colorClass: pinInfo.color,
+			},
 			checkboxStats: props.note.checkboxes,
 		};
 	},
