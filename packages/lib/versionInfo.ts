@@ -92,8 +92,12 @@ export default function versionInfo(packageInfo: PackageInfo, plugins: Plugins) 
 
 	const editorType = Setting.value('editor.codeView') ? _('Markdown') : _('Rich Text');
 
+	// Mark locally-built binaries so they can be distinguished from the official release.
+	const env = Setting.value('env');
+	const envLabel = env === 'prod' ? 'prod-local' : env;
+
 	const body = [
-		_('%s %s (%s, %s)', p.name, p.version, Setting.value('env'), shim.platformName()),
+		_('%s %s (%s, %s)', p.name, p.version, envLabel, shim.platformName()),
 		'',
 		_('Device: %s', shim.deviceString()),
 		_('Client ID: %s', Setting.value('clientId')),
