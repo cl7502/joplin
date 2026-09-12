@@ -271,7 +271,52 @@ export const processImagesInPastedHtml = async (html: string, options: ProcessIm
 	return htmlUtils.replaceImageUrls(html, (src: string) => mappedResources[src]);
 };
 
-export async function processPastedHtml(html: string, htmlToMd: HtmlToMarkdownHandler | null, mdToHtml: MarkupToHtmlHandler | null) {
+export interface ProcessPastedHtmlOptions {
+	preserveTableStyles?: boolean;
+	cleanUselessTableStyles?: boolean;
+}
+
+// Inline styles that affect the table layout are kept on paste. Everything else
+// (fonts, colors, sizes...) is web/Word noise that Markdown cannot express, so it
+// is stripped from pasted tables.
+const tableStyleWhitelist = new Set<string>([
+	'border',
+	'border-top', 'border-right', 'border-bottom', 'border-left',
+	'border-style', 'border-width', 'border-color',
+	'border-collapse', 'border-spacing',
+	'background', 'background-color',
+	'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+	'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+	'float',
+	'text-align', 'vertical-align',
+	'width', 'table-layout', 'caption-side',
+	'empty-cells',
+]);
+
+export const cleanTableInlineStyles = (html: string): string => {
+	const doc = new DOMParser().parseFromString(html, 'text/html');
+	for (const element of Array.from(doc.querySelectorAll('table, tr, td, th, col, colgroup'))) {
+		const styleAttr = element.getAttribute('style');
+		if (styleAttr) {
+			const kept = styleAttr
+				.split(';')
+				.map(property => property.trim())
+				.filter(property => {
+					const name = property.split(':')[0].trim().toLowerCase();
+					return !!name && !name.startsWith('-') && tableStyleWhitelist.has(name);
+				})
+				.join('; ');
+			if (kept) element.setAttribute('style', kept);
+			else element.removeAttribute('style');
+		}
+
+		const classAttr = element.getAttribute('class');
+		if (classAttr !== null && classAttr.trim() === '') element.removeAttribute('class');
+	}
+	return doc.body.innerHTML;
+};
+
+export async function processPastedHtml(html: string, htmlToMd: HtmlToMarkdownHandler | null, mdToHtml: MarkupToHtmlHandler | null, options: ProcessPastedHtmlOptions = {}) {
 	// When copying text from eg. GitHub, the HTML might contain non-breaking
 	// spaces instead of regular spaces. If these non-breaking spaces are
 	// inserted into the TinyMCE editor (using insertContent), they will be
@@ -280,6 +325,8 @@ export async function processPastedHtml(html: string, htmlToMd: HtmlToMarkdownHa
 	html = html.replace(/[\u202F\u00A0]/g, ' ');
 
 	html = await processImagesInPastedHtml(html);
+
+	if (options.cleanUselessTableStyles) html = cleanTableInlineStyles(html);
 
 	// Word encodes newlines in alt attributes as HTML entities (&#10; &#13; &#xA; etc.).
 	// These get decoded to literal newline characters by JSDOM when Turndown processes
@@ -307,7 +354,13 @@ export async function processPastedHtml(html: string, htmlToMd: HtmlToMarkdownHa
 	// TinyMCE, but lost once the note is saved. So here we convert the HTML to Markdown then back
 	// to HTML to ensure that the content we paste will be handled correctly by the app.
 	if (htmlToMd && mdToHtml) {
-		const md = await htmlToMd(MarkupLanguage.Markdown, html, '', { preserveColorStyles: Setting.value('editor.pastePreserveColors') });
+		const md = await htmlToMd(MarkupLanguage.Markdown, html, '', {
+			preserveColorStyles: Setting.value('editor.pastePreserveColors'),
+			// Default to converting pasted tables to Markdown: web/Word tables always
+			// carry padding/border inline styles which the GFM table rule would
+			// otherwise detect as custom formatting and keep as HTML.
+			preserveTableStyles: options.preserveTableStyles ?? false,
+		});
 		html = (await mdToHtml(MarkupLanguage.Markdown, md, markupRenderOptions({ bodyOnly: true }))).html;
 
 		// When plugins that add to the end of rendered content are installed, bodyOnly can

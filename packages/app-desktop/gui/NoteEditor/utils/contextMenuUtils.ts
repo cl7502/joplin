@@ -200,7 +200,7 @@ export interface BuildMenuItemsOptions {
 }
 
 export const buildMenuItems = async (items: ContextMenuItems, options: ContextMenuOptions, buildOptions?: BuildMenuItemsOptions) => {
-	const editItemKeys = ['cut', 'copy', 'paste', 'pasteAsText', 'separator4'];
+	const editItemKeys = ['cut', 'copy', 'paste', 'pasteAsText', 'pasteAsTable', 'separator4'];
 	const activeItems: ContextMenuItem[] = [];
 	for (const itemKey in items) {
 		if (buildOptions?.excludeEditItems && editItemKeys.includes(itemKey)) continue;

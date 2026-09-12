@@ -2,6 +2,7 @@ import ResourceEditWatcher from '@joplin/lib/services/ResourceEditWatcher/index'
 import { Dispatch } from 'redux';
 import { _ } from '@joplin/lib/locale';
 import { copyHtmlToClipboard } from './clipboardUtils';
+import { processPastedHtml } from './resourceHandling';
 import bridge from '../../../services/bridge';
 import { ContextMenuItemType, ContextMenuOptions, ContextMenuItems, resourceInfo, textToDataUri, svgUriToPng, svgDimensions, buildMenuItems, ContextMenuItem } from './contextMenuUtils';
 const Menu = bridge().Menu;
@@ -282,6 +283,19 @@ export function menuItems(dispatch: Dispatch): ContextMenuItems {
 				options.fireEditorEvent(TinyMceEditorEvents.PasteAsText);
 			},
 			isActive: (_itemType: ContextMenuItemType, options: ContextMenuOptions) => !options.isReadOnly && (!!clipboard.readText() || !!clipboard.readHTML()),
+		},
+		pasteAsTable: {
+			label: _('Paste table with formatting'),
+			onAction: async (options: ContextMenuOptions) => {
+				const pastedHtml = clipboard.readHTML();
+				if (!pastedHtml) return;
+				const modifiedHtml = await processPastedHtml(pastedHtml, options.htmlToMd, options.mdToHtml, {
+					preserveTableStyles: true,
+					cleanUselessTableStyles: true,
+				});
+				options.insertContent(modifiedHtml);
+			},
+			isActive: (_itemType: ContextMenuItemType, options: ContextMenuOptions) => !options.isReadOnly && /<table/i.test(clipboard.readHTML()),
 		},
 	};
 }

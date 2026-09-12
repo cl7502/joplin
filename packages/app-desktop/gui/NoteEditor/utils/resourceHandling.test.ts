@@ -1,7 +1,7 @@
 import Setting from '@joplin/lib/models/Setting';
-import { processImagesInPastedHtml, processPastedHtml } from './resourceHandling';
+import { cleanTableInlineStyles, processImagesInPastedHtml, processPastedHtml } from './resourceHandling';
 import markupLanguageUtils from '@joplin/lib/markupLanguageUtils';
-import HtmlToMd from '@joplin/lib/HtmlToMd';
+import HtmlToMd, { ParseOptions } from '@joplin/lib/HtmlToMd';
 import { HtmlToMarkdownHandler, MarkupToHtmlHandler } from './types';
 import { setupDatabaseAndSynchronizer, switchClient } from '@joplin/lib/testing/test-utils';
 
@@ -14,9 +14,9 @@ const createTestMarkupConverters = () => {
 		return conv.render(markupLanguage, markup, {}, options);
 	};
 
-	const htmlToMd: HtmlToMarkdownHandler = async (_markupLanguage, html, _originalCss) => {
+	const htmlToMd: HtmlToMarkdownHandler = async (_markupLanguage, html, _originalCss, parseOptions) => {
 		const conv = new HtmlToMd();
-		return conv.parse(html);
+		return conv.parse(html, parseOptions ?? {});
 	};
 
 	return { markupToHtml, htmlToMd };
@@ -55,6 +55,82 @@ describe('resourceHandling', () => {
 		for (const [html, expected] of testCases) {
 			expect(await processPastedHtml(html, htmlToMd, markupToHtml)).toBe(expected);
 		}
+	});
+
+	it('should not keep pasted tables as HTML when they carry web/Word inline styles', async () => {
+		// Web/Word pasted tables always set padding/border inline styles on th/td.
+		// These must not be detected as custom formatting, otherwise the whole
+		// table is kept as an HTML block instead of a Markdown table.
+		const { markupToHtml, htmlToMd } = createTestMarkupConverters();
+
+		const styledCell = 'padding: 10px 16px; border-bottom: 1px solid rgba(0,0,0,0.42); font-family: Roboto; color: rgba(0,0,0,0.87); text-align: left';
+		const html = '<table style="border-collapse: collapse; width: 750px;">' +
+			`<tr><th style="${styledCell}">列1</th><th style="${styledCell}">列2</th></tr>` +
+			`<tr><td style="${styledCell}">a</td><td style="${styledCell}">b</td></tr>` +
+			'</table>';
+
+		const result = await processPastedHtml(html, htmlToMd, markupToHtml);
+
+		expect(result).toContain('<table');
+		expect(result).not.toContain('padding:');
+		expect(result).not.toContain('border-bottom:');
+	});
+
+	it('should disable preserveTableStyles when converting pasted HTML to Markdown', async () => {
+		let receivedOptions: ParseOptions | null = null;
+		const htmlToMd: HtmlToMarkdownHandler = async (_markupLanguage, _html, _originalCss, parseOptions) => {
+			receivedOptions = parseOptions;
+			return await new HtmlToMd().parse(_html, parseOptions ?? {});
+		};
+		const { markupToHtml } = createTestMarkupConverters();
+
+		await processPastedHtml('<p>test</p>', htmlToMd, markupToHtml);
+
+		expect(receivedOptions).not.toBeNull();
+		expect(receivedOptions.preserveTableStyles).toBe(false);
+	});
+
+	it('should strip useless inline styles from tables but keep layout styles', () => {
+		const html = '<table style="border-collapse: collapse; min-width: 500px;">' +
+			'<tr><td style="font-family: Roboto; color: red; border: 1px solid black; padding: 10px; text-align: center" class="">a</td></tr>' +
+			'</table>';
+
+		const result = cleanTableInlineStyles(html);
+
+		expect(result).not.toContain('font-family');
+		expect(result).not.toContain('color');
+		expect(result).not.toContain('min-width');
+		expect(result).not.toContain('class');
+		expect(result).toContain('border:');
+		expect(result).toContain('padding:');
+		expect(result).toContain('text-align');
+		expect(result).toContain('border-collapse');
+	});
+
+	it('should keep pasted tables as HTML with layout styles when formatting is requested', async () => {
+		const { markupToHtml, htmlToMd } = createTestMarkupConverters();
+
+		const styledCell = 'font-family: Roboto; color: rgba(0,0,0,0.87); border: 1px solid black; padding: 10px 16px; text-align: center';
+		const html = '<table style="border-collapse: collapse; min-width: 500px;">' +
+			`<tr><th style="${styledCell}">列1</th><th style="${styledCell}">列2</th></tr>` +
+			`<tr><td style="${styledCell}">a</td><td style="${styledCell}">b</td></tr>` +
+			'</table>';
+
+		const result = await processPastedHtml(html, htmlToMd, markupToHtml, {
+			preserveTableStyles: true,
+			cleanUselessTableStyles: true,
+		});
+
+		// The table is kept as an HTML block (Markdown tables cannot express these styles)
+		expect(result).toContain('joplin-table-wrapper');
+		// Useless web/Word noise is stripped
+		expect(result).not.toContain('font-family');
+		expect(result).not.toContain('color:');
+		expect(result).not.toContain('min-width');
+		// Layout styles are preserved
+		expect(result).toContain('border:');
+		expect(result).toContain('padding:');
+		expect(result).toContain('text-align');
 	});
 
 	it('should preserve images pasted from the resource directory', async () => {
