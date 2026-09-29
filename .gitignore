@@ -2074,6 +2074,8 @@ packages/lib/utils/userFetcher.js
 packages/lib/utils/webDAVUtils.test.js
 packages/lib/utils/webDAVUtils.js
 packages/lib/uuid.js
+packages/lib/version-utils.test.js
+packages/lib/version-utils.js
 packages/lib/versionInfo.test.js
 packages/lib/versionInfo.js
 packages/pdf-viewer/FullViewer.js
