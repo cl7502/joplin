@@ -48,6 +48,10 @@ TODO.md
 packages/tools/commit_hook.txt
 packages/tools/github_oauth_token.txt
 packages/app-desktop/main-html-out.js
+# Stale build output: the source moved to models/SettingsScreen/, but tsc leaves
+# the old compiled file behind, and updateIgnored only derives paths from .ts
+# files that still exist.
+packages/app-desktop/integration-tests/models/SettingsScreen.js
 lerna-debug.log
 .env
 docs/**/*.mustache

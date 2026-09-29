@@ -48,6 +48,7 @@ packages/app-desktop/test-results/
 packages/app-desktop/playwright-report/
 packages/app-desktop/playwright/.cache/
 packages/app-desktop/integration-tests/test-profile/
+packages/app-desktop/integration-tests/models/SettingsScreen.js
 packages/app-desktop/dist
 packages/app-desktop/gui/NoteEditor/NoteBody/TinyMCE/plugins/lists.js
 packages/app-desktop/gui/NoteEditor/NoteBody/TinyMCE/supportedLocales.js
