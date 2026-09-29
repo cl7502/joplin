@@ -2,9 +2,10 @@ import { compareVersions } from 'compare-versions';
 import minVersionForPlatform from './minVersionForPlatform';
 import { ManifestSlice } from './types';
 import { AppType } from '../../../../models/Setting';
+import { versionForComparison } from '../../../../version-utils';
 
 const isVersionCompatible = (appVersion: string, manifestMinVersion: string) => {
-	return compareVersions(appVersion, manifestMinVersion) >= 0;
+	return compareVersions(versionForComparison(appVersion), manifestMinVersion) >= 0;
 };
 
 const isCompatible = (appVersion: string, appType: AppType, manifest: ManifestSlice): boolean => {

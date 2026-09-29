@@ -82,6 +82,21 @@ describe('isCompatible/index', () => {
 			shouldSupportDesktop: false,
 			shouldSupportMobile: true,
 		},
+
+		// A locally built app carries a pre-release tag, which semver sorts below the
+		// release of the same number. It must still satisfy that release's minimum.
+		{
+			manifest: { app_min_version: '3.7.21', platforms: ['desktop', 'mobile'] },
+			appVersion: '3.7.21-3',
+			shouldSupportDesktop: true,
+			shouldSupportMobile: true,
+		},
+		{
+			manifest: { app_min_version: '3.7.22', platforms: ['desktop', 'mobile'] },
+			appVersion: '3.7.21-3',
+			shouldSupportDesktop: false,
+			shouldSupportMobile: false,
+		},
 	])('should correctly return whether a plugin is compatible with a given version of Joplin (case %#: %j)', ({ manifest, appVersion, shouldSupportDesktop, shouldSupportMobile }) => {
 		const fullManifest = {
 			id: 'com.example.id',
