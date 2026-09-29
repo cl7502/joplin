@@ -477,6 +477,11 @@ describe('syncInfoUtils', () => {
 		['1.0.0', '1.0.0', true],
 		['3.7.0', '3.6.4', true],
 		['3.7.1', '3.6.4', false],
+
+		// A locally built app carries a pre-release tag, which semver sorts below the
+		// release of the same number. It must still satisfy that release's minimum.
+		['3.7.21', '3.7.21-3', true],
+		['3.7.22', '3.7.21-3', false],
 	])('should check if it can sync', async (appMinVersion, appVersion, expected) => {
 		let succeeded = true;
 		try {

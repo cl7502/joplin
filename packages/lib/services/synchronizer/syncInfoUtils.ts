@@ -10,6 +10,7 @@ import { compareVersions } from 'compare-versions';
 import { _ } from '../../locale';
 import JoplinError from '../../JoplinError';
 import { ErrorCode } from '../../errors';
+import { versionForComparison } from '../../version-utils';
 import fastDeepEqual = require('fast-deep-equal');
 import { createSelector } from 'reselect';
 
@@ -731,7 +732,7 @@ export const checkIfCanSync = (s: SyncInfo, appVersion: string) => {
 		return true;
 	};
 
-	if (compareVersions(appVersion, s.appMinVersion) < 0 && !isForwardCompatible()) {
+	if (compareVersions(versionForComparison(appVersion), s.appMinVersion) < 0 && !isForwardCompatible()) {
 		throw new JoplinError(_('In order to synchronise, please upgrade your application to version %s+', s.appMinVersion), ErrorCode.MustUpgradeApp, s.appMinVersion);
 	}
 };
