@@ -1,3 +1,5 @@
+import { compareVersions } from 'compare-versions';
+import { versionForComparison } from '@joplin/lib/version-utils';
 import { extractVersionInfo, Release, Platform, Architecture, GitHubRelease, handleReleaseResponseError } from './checkForUpdatesUtils';
 import { releases1, releases2 } from './checkForUpdatesUtilsTestData';
 
@@ -155,5 +157,17 @@ describe('checkForUpdatesUtils', () => {
 		[403, 'Forbidden', 'Error 403', 'generic error for 403 without rate limit text'],
 	])('should throw expected error for %s (%s)', (status, body, expectedError, _description) => {
 		expect(() => handleReleaseResponseError(status, body)).toThrow(expectedError);
+	});
+
+	test.each([
+		['3.7.21-3', '3.7.21', false],
+		['3.7.21-3', '3.7.22', true],
+		['3.7.21-3', '4.0.0', true],
+		['3.7.21-3', '3.7.20', false],
+		['3.7.21', '3.7.21', false],
+		['3.7.22', '3.7.21', false],
+	])('should flag an update as available - %s vs %s', (localVersion, releaseVersion, updateAvailable) => {
+		const isUpdateAvailable = compareVersions(releaseVersion, versionForComparison(localVersion)) > 0;
+		expect(isUpdateAvailable).toBe(updateAvailable);
 	});
 });

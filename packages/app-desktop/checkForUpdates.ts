@@ -4,6 +4,7 @@ import { _ } from '@joplin/lib/locale';
 import bridge from './services/bridge';
 import KvStore from '@joplin/lib/services/KvStore';
 import * as ArrayUtils from '@joplin/lib/ArrayUtils';
+import { versionForComparison } from '@joplin/lib/version-utils';
 import { CheckForUpdateOptions, extractVersionInfo, GitHubRelease, handleReleaseResponseError } from './utils/checkForUpdatesUtils';
 import { PackageInfo } from '@joplin/lib/versionInfo';
 import { compareVersions } from 'compare-versions';
@@ -92,7 +93,9 @@ export default async function checkForUpdates(inBackground: boolean, parentWindo
 		logger.info(`Latest version: ${release.version}`);
 		logger.info('Is Pre-release:', release.prerelease);
 
-		if (compareVersions(release.version, packageInfo.version) <= 0) {
+		const currentVersionForComparison = versionForComparison(packageInfo.version);
+
+		if (compareVersions(release.version, currentVersionForComparison) <= 0) {
 			if (!checkInBackground_) {
 				await bridge().showMessageBox(_('Current version is up-to-date.'));
 			}
