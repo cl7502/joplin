@@ -3,7 +3,6 @@ import CommandService from '../CommandService';
 import { ItemFlow, ListRenderer, OnClickEvent } from '../plugins/api/noteListType';
 import checkboxPieCss from './checkboxPieCss';
 import isNoteLockEnabled from '../noteLock/isNoteLockEnabled';
-import isSyncDisabledConflict from './isSyncDisabledConflict';
 import { notePinColorFromUserDataString, PRESET_COLORS } from '../../models/utils/notePinColor';
 
 interface CheckboxStats {
@@ -20,9 +19,6 @@ interface Props {
 		is_todo: number;
 		todo_completed: number;
 		is_locked: number;
-		is_conflict: number;
-		conflict_original_id: string;
-		share_id: string;
 		user_data: string;
 		checkboxes: CheckboxStats | null;
 	};
@@ -231,8 +227,6 @@ const renderer: ListRenderer = {
 			note: {
 				...props.note,
 				is_locked: isNoteLockEnabled() ? props.note.is_locked : 0,
-				syncDisabled: isSyncDisabledConflict(props.note),
-				syncDisabledLabel: _('Local only'),
 				is_pinned: pinInfo.pinned,
 				colorClass: pinInfo.color,
 			},
